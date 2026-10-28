@@ -27,11 +27,37 @@ namespace Ballers.API.Services
                     (f.HomeTeamId == t.Id || f.AwayTeamId == t.Id)))
                 .ToListAsync();
 
+            // A walkover's kicks don't count: it goes in the table below as a
+            // shootout won 3-0 by the side that was awarded the game.
             var shootouts = await _db.PenaltyShootouts
                 .Include(s => s.Fixture)
                 .Include(s => s.Kicks)
-                .Where(s => s.Fixture!.SeasonId == seasonId)
+                .Where(s => s.Fixture!.SeasonId == seasonId && !s.Fixture.IsWalkover)
                 .ToListAsync();
+
+            var results = new List<(int HomeId, int AwayId, int Home, int Away)>();
+            foreach (var shootout in shootouts)
+            {
+                var fixture = shootout.Fixture!;
+                var homeKicks = shootout.Kicks.Where(k => k.TeamId == fixture.HomeTeamId).ToList();
+                var awayKicks = shootout.Kicks.Where(k => k.TeamId == fixture.AwayTeamId).ToList();
+                if (homeKicks.Count == 0 || awayKicks.Count == 0) continue;
+
+                results.Add((fixture.HomeTeamId, fixture.AwayTeamId,
+                    homeKicks.Count(k => k.Scored), awayKicks.Count(k => k.Scored)));
+            }
+
+            var walkovers = await _db.Fixtures
+                .Where(f => f.SeasonId == seasonId && f.IsWalkover)
+                .Select(f => new { f.HomeTeamId, f.AwayTeamId, f.HomeScore, f.AwayScore })
+                .ToListAsync();
+            foreach (var w in walkovers)
+            {
+                bool homeWon = w.HomeScore > w.AwayScore;
+                results.Add((w.HomeTeamId, w.AwayTeamId,
+                    homeWon ? FixtureService.WalkoverGoals : 0,
+                    homeWon ? 0 : FixtureService.WalkoverGoals));
+            }
 
             var table = new List<PenaltyTableRowDto>();
 
@@ -39,20 +65,11 @@ namespace Ballers.API.Services
             {
                 var row = new PenaltyTableRowDto { Team = team.Name };
 
-                foreach (var shootout in shootouts)
+                foreach (var (homeId, awayId, homeScore, awayScore) in results)
                 {
-                    var fixture = shootout.Fixture!;
-                    bool isHome = fixture.HomeTeamId == team.Id;
-                    bool isAway = fixture.AwayTeamId == team.Id;
+                    bool isHome = homeId == team.Id;
+                    bool isAway = awayId == team.Id;
                     if (!isHome && !isAway) continue;
-
-                    var homeKicks = shootout.Kicks.Where(k => k.TeamId == fixture.HomeTeamId).ToList();
-                    var awayKicks = shootout.Kicks.Where(k => k.TeamId == fixture.AwayTeamId).ToList();
-
-                    if (homeKicks.Count == 0 || awayKicks.Count == 0) continue;
-
-                    int homeScore = homeKicks.Count(k => k.Scored);
-                    int awayScore = awayKicks.Count(k => k.Scored);
 
                     row.Played++;
 
