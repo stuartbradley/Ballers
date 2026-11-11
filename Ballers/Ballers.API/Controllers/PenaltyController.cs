@@ -67,6 +67,9 @@ namespace Ballers.API.Controllers
 
             if (!isAdmin && !isHome && !isAway) return Forbid();
 
+            if (isAdmin && teamId is int t && t != fixture.HomeTeamId && t != fixture.AwayTeamId)
+                return BadRequest("The team must be one of the two sides in the fixture.");
+
             int resolvedTeamId = isAdmin
                 ? (teamId ?? fixture.HomeTeamId)
                 : (isHome ? fixture.HomeTeamId : fixture.AwayTeamId);

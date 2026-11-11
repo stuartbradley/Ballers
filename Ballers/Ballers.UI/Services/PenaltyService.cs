@@ -22,9 +22,12 @@ namespace Ballers.Services
             return await response.Content.ReadFromJsonAsync<PenaltyShootoutDto>();
         }
 
-        public async Task SubmitKicks(int fixtureId, List<PenaltyKickInput> kicks)
+        // teamId is only honoured for admins, who use it to pick the home or
+        // away side; a manager's team always comes from their account.
+        public async Task SubmitKicks(int fixtureId, List<PenaltyKickInput> kicks, int? teamId = null)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, $"api/penalty/{fixtureId}/kicks");
+            var url = $"api/penalty/{fixtureId}/kicks" + (teamId is int id ? $"?teamId={id}" : "");
+            var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Content = JsonContent.Create(new { kicks });
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)

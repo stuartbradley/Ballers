@@ -1053,7 +1053,7 @@
             return;
         }
 
-        await PenaltyService.SubmitKicks(fixture!.Id, kicks);
+        await PenaltyService.SubmitKicks(fixture!.Id, kicks, AdminTeamId);
         await LoadFixture();
         await ShowToast("Penalties submitted.");
     }
