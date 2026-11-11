@@ -1,0 +1,236 @@
+@* Marketing showcase for the fantasy league, built to sit under the player card
+   showcase and play the same way: a story in four acts on one Motion timeline,
+   driven from wwwroot/js/fantasyShowcase.js while the pointer is over it (or,
+   on a touch screen, while it is on screen).
+
+   Everything shown is an invented example: the game is not live yet, so there
+   are no real teams or points to show. The points follow the fantasy rules as
+   agreed: appearance 2; goal GK/DEF 6, MID 5, FWD 4; assist 3; clean sheet
+   GK/DEF 4, MID 1; MOTM 3; yellow -1; captain doubles. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<section class="fantasy-showcase" id="@_rootId">
+    <div class="fs-frame">
+
+        @* Floodlights and drifting dust, behind everything. *@
+        <div class="fs-atmos" aria-hidden="true">
+            <div class="fs-beam fs-beam-left"></div>
+            <div class="fs-beam fs-beam-right"></div>
+            <canvas class="fs-dust"></canvas>
+        </div>
+
+        <div class="fs-inner">
+
+            <div class="fs-copy">
+                <h2 class="fs-head">Pick your fantasy XI</h2>
+                <p class="fs-sub">
+                    Build an eleven from across the league inside a £100m budget, pick
+                    a captain, and score every week from what really happened on the pitch.
+                </p>
+            </div>
+
+            @* The running numbers. The script counts them as the story plays;
+               the values written here are the finished state, which is what the
+               still version shows. *@
+            <dl class="fs-hud">
+                <div class="fs-hud-item">
+                    <dt>Budget left</dt>
+                    <dd class="fs-hud-budget">£@BudgetLeft.ToString("0.0")m</dd>
+                </div>
+                <div class="fs-hud-item">
+                    <dt>Gameweek points</dt>
+                    <dd class="fs-hud-points">@TotalPoints</dd>
+                </div>
+                <div class="fs-hud-item">
+                    <dt>Rank</dt>
+                    <dd class="fs-hud-rank">2nd</dd>
+                </div>
+            </dl>
+
+            <div class="fs-stage">
+
+                @* The pitch, laid back in perspective. Each player stands in a
+                   slot that is turned back up to face you, so the shirts stay
+                   upright while the grass recedes. *@
+                <div class="fs-pitch-wrap">
+                    <div class="fs-pitch">
+                        <div class="fs-mark fs-mark-half" aria-hidden="true"></div>
+                        <div class="fs-mark fs-mark-circle" aria-hidden="true"></div>
+                        <div class="fs-mark fs-mark-box fs-mark-box-top" aria-hidden="true"></div>
+                        <div class="fs-mark fs-mark-box fs-mark-box-bottom" aria-hidden="true"></div>
+
+                        @foreach (var p in Squad)
+                        {
+                            <div class="fs-slot" style="left:@(p.X)%;top:@(p.Y)%">
+                                <div class="fs-player fs-pos-@p.Pos.ToLower() @(p.Captain ? "is-captain" : "")">
+                                    <span class="fs-bubble">
+                                        @if (p.Captain)
+                                        {
+                                            <span class="fs-bubble-base">+@p.Points</span>
+                                            <span class="fs-bubble-double">+@(p.Points * 2)</span>
+                                        }
+                                        else
+                                        {
+                                            <span>+@p.Points</span>
+                                        }
+                                    </span>
+                                    <span class="fs-shirt">
+                                        @p.Number
+                                        @if (p.Captain)
+                                        {
+                                            <span class="fs-armband" aria-hidden="true">C</span>
+                                        }
+                                    </span>
+                                    <span class="fs-name">@p.Name</span>
+                                    <span class="fs-price">£@p.Price.ToString("0.0")m</span>
+                                    @if (p.Captain)
+                                    {
+                                        <span class="fs-x2" aria-hidden="true">×2</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <span class="fs-formation" aria-hidden="true">4-4-2</span>
+                </div>
+
+                @* The overall table. Ranks stay put down the left; the rows move
+                   past them, so a row that climbs takes its new rank with it. *@
+                <div class="fs-table" aria-hidden="true">
+                    <div class="fs-table-head">
+                        <span>Overall table</span>
+                        <span class="fs-climb">▲ 7</span>
+                    </div>
+                    <div class="fs-table-body" style="--rows:@Table.Length">
+                        <ol class="fs-ranks">
+                            @for (var i = 1; i <= Table.Length; i++)
+                            {
+                                <li>@i</li>
+                            }
+                        </ol>
+                        @for (var i = 0; i < Table.Length; i++)
+                        {
+                            var row = Table[i];
+                            <div class="fs-row @(row.You ? "is-you" : "")" data-from="@i" data-to="@row.FinalSlot"
+                                 style="--slot:@row.FinalSlot">
+                                <span class="fs-row-name">@row.Name</span>
+                                <span class="fs-row-points" data-from="@row.Points" data-to="@(row.You ? row.Points + TotalPoints : row.Points)">
+                                    @(row.You ? row.Points + TotalPoints : row.Points)
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="fs-sparks" aria-hidden="true"></div>
+            </div>
+
+            @* One line per act, taking turns in the same place. *@
+            <div class="fs-captions">
+                @for (var i = 0; i < Acts.Length; i++)
+                {
+                    <p class="fs-caption" data-act="@i">@Acts[i].Caption</p>
+                }
+            </div>
+
+            @* Where you are in the story, and a way to jump to any part of it. *@
+            <nav class="fs-acts" aria-label="Fantasy showcase sections">
+                @for (var i = 0; i < Acts.Length; i++)
+                {
+                    <button type="button" class="fs-act" data-act="@i" aria-label="@Acts[i].Name">
+                        <span class="fs-act-dot"></span>
+                        <span class="fs-act-name">@Acts[i].Name</span>
+                    </button>
+                }
+            </nav>
+            <p class="fs-play-hint" aria-hidden="true">Hover to play</p>
+
+            <a class="fs-cta" href="/fantasy">Pick your team</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    // Unique per instance, like the card showcase, so two on one page could
+    // not fight over the same registry entry in the script.
+    private readonly string _rootId = $"fantasy-showcase-{Guid.NewGuid():N}";
+    private bool _started;
+
+    private record Act(string Name, string Caption);
+
+    private static readonly Act[] Acts =
+    {
+        new("Pick", "Pick 11 players inside £100m, in any formation, with no more than four from one club."),
+        new("Captain", "Choose a captain every week. Their points count double."),
+        new("Matchday", "Points land when the stats are in: appearances, goals, assists, clean sheets and man of the match."),
+        new("Table", "Climb the overall table. Every gameweek counts.")
+    };
+
+    // An invented 4-4-2, goalkeeper at the bottom. X and Y are percentages of
+    // the pitch. Prices add up to £99.5m, leaving £0.5m in the bank. Order is
+    // the order they are picked in.
+    private record Pick(string Name, int Number, string Pos, decimal Price, int Points, double X, double Y, bool Captain = false);
+
+    private static readonly Pick[] Squad =
+    {
+        new("Walsh",   1,  "GK",  6.5m,  6, 50, 90),          // appearance, clean sheet
+        new("Hughes",  2,  "DEF", 7.5m, 12, 13, 70),          // + a goal
+        new("Barnes",  5,  "DEF", 6.5m,  6, 37, 72),
+        new("Cole",    6,  "DEF", 6.5m,  9, 63, 72),          // + an assist
+        new("Price",   3,  "DEF", 6.0m,  5, 87, 70),          // booked
+        new("Murphy",  8,  "MID", 12.0m, 8, 13, 45),          // goal, midfield clean sheet
+        new("Lees",    10, "MID", 11.5m, 6, 37, 47),          // assist
+        new("Bennett", 4,  "MID", 10.0m, 3, 63, 47),
+        new("Ward",    7,  "MID", 9.0m,  3, 87, 45),
+        new("Carter",  9,  "FWD", 12.0m, 12, 36, 20, true),   // goal, assist, MOTM; doubled
+        new("Doyle",   11, "FWD", 12.0m, 6, 64, 20)           // goal
+    };
+
+    private static decimal BudgetLeft => 100m - Squad.Sum(p => p.Price);
+    private static int TotalPoints => Squad.Sum(p => p.Captain ? p.Points * 2 : p.Points);
+
+    // Before the gameweek, in table order. Your team starts ninth and climbs
+    // to second; everyone between moves down one.
+    private record Row(string Name, int Points, int FinalSlot, bool You = false);
+
+    private static readonly Row[] Table =
+    {
+        new("Pier Pressure", 571, 0),
+        new("Tower Ballers", 548, 2),
+        new("Prom Kings", 541, 3),
+        new("Golden Mile", 533, 4),
+        new("Seasiders", 529, 5),
+        new("Sunday Legends", 524, 6),
+        new("Big Wheel", 519, 7),
+        new("Blue Lagoon", 502, 8),
+        new("Your XI", 470, 1, You: true)
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            _started = await JS.InvokeAsync<bool>("fantasyShowcase.start", _rootId);
+        }
+        catch (JSException)
+        {
+            // Decoration only. Without Motion the finished picture just sits
+            // still, which still explains the game.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_started) return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("fantasyShowcase.stop", _rootId);
+        }
+        catch (JSDisconnectedException) { /* navigating away; nothing to clean up */ }
+        catch (JSException) { /* ditto */ }
+    }
+}

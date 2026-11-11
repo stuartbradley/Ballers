@@ -1,0 +1,695 @@
+/* ============================================================
+   FANTASY SHOWCASE
+   A floodlit pitch with an invented eleven on it. Layout and
+   surface only — the acts are driven by Motion from
+   wwwroot/js/fantasyShowcase.js. The resting state written here is
+   the finished picture (squad picked, captain chosen, points in,
+   table climbed), which is what the still version shows; the script
+   rewinds it to an empty pitch when it takes over.
+   ============================================================ */
+
+.fantasy-showcase {
+    --pitch-deep: #050B16;
+    --chalk: #E8EDF5;
+    --chalk-dim: rgba(232, 237, 245, 0.62);
+    --grass-a: #0F5A34;
+    --grass-b: #0C4C2C;
+    --line: rgba(232, 237, 245, 0.55);
+    --row-h: 34px;
+
+    position: relative;
+    overflow: hidden;
+    background: var(--pitch-deep);
+    isolation: isolate;
+}
+
+.fs-frame {
+    position: relative;
+    overflow: hidden;
+    padding: 100px 16px 110px;
+    isolation: isolate;
+}
+
+/* A pool of light over the pitch, falling off to dark, plus a green wash so it
+   reads as a different night from the card showcase above it. */
+.fs-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(55% 45% at 50% 55%, rgba(34, 197, 94, 0.14), transparent 70%),
+        radial-gradient(90% 70% at 50% 40%, rgba(30, 58, 138, 0.24), transparent 72%);
+    pointer-events: none;
+    z-index: -2;
+}
+
+.fs-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity: 0.04;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.fs-inner {
+    position: relative;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+}
+
+/* ── Stadium atmosphere ── */
+.fs-atmos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.fs-beam {
+    position: absolute;
+    top: -20%;
+    width: 34%;
+    height: 140%;
+    background: linear-gradient(180deg,
+        rgba(255, 247, 214, 0.14) 0%,
+        rgba(255, 247, 214, 0.04) 45%,
+        transparent 80%);
+    clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+    filter: blur(6px);
+    mix-blend-mode: screen;
+    transform-origin: 50% 0;
+    animation: fs-sweep 14s ease-in-out infinite alternate;
+}
+
+.fs-beam-left  { left: 4%;  --from: -22deg; --to: -6deg; }
+.fs-beam-right { right: 4%; --from: 22deg;  --to: 6deg; animation-duration: 16s; animation-delay: -6s; }
+
+@keyframes fs-sweep {
+    from { transform: rotate(var(--from)); }
+    to   { transform: rotate(var(--to)); }
+}
+
+.fs-dust {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fs-beam { animation: none; transform: rotate(var(--to)); }
+}
+
+/* ── Heading ── */
+.fs-copy {
+    text-align: center;
+    max-width: 46ch;
+}
+
+.fs-head {
+    margin: 0 0 18px;
+    font-size: clamp(2.2rem, 5.4vw, 4rem);
+    line-height: 0.96;
+    letter-spacing: 0.005em;
+    color: var(--chalk);
+}
+
+.fs-sub {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--chalk-dim);
+}
+
+/* ── The running numbers ── */
+.fs-hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.fs-hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 128px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(232, 237, 245, 0.12);
+    background: rgba(5, 11, 22, 0.6);
+}
+
+.fs-hud dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+}
+
+.fs-hud dd {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.1;
+    color: var(--ballers-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Stage ── */
+.fs-stage {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.fs-pitch-wrap {
+    position: relative;
+    width: min(520px, 100%);
+    perspective: 1100px;
+    perspective-origin: 50% 0%;
+}
+
+/* Laid back, so the far end recedes. The slots inside turn back up to face
+   you; preserve-3d is what lets them. */
+.fs-pitch {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 0.8;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    background:
+        radial-gradient(70% 55% at 50% 45%, rgba(255, 247, 214, 0.12), transparent 75%),
+        repeating-linear-gradient(180deg, var(--grass-a) 0 10%, var(--grass-b) 10% 20%);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.35);
+    transform: rotateX(26deg);
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+}
+
+.fs-mark {
+    position: absolute;
+    border: 2px solid var(--line);
+    pointer-events: none;
+}
+
+.fs-mark-half {
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0;
+    border-width: 2px 0 0;
+}
+
+.fs-mark-circle {
+    left: 50%;
+    top: 50%;
+    width: 26%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+}
+
+.fs-mark-box {
+    left: 22%;
+    right: 22%;
+    height: 14%;
+}
+
+.fs-mark-box-top    { top: -2px; border-top: 0; }
+.fs-mark-box-bottom { bottom: -2px; border-bottom: 0; }
+
+.fs-formation {
+    position: absolute;
+    right: 8px;
+    bottom: -30px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: var(--chalk-dim);
+}
+
+/* Each slot stands on its spot and turns back up by the pitch's angle. */
+.fs-slot {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform: rotateX(-26deg);
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+}
+
+/* The script owns this element's transform and opacity. */
+.fs-player {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 86px;
+}
+
+.fs-shirt {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: #0A1322;
+    background: linear-gradient(180deg, #FFE066, var(--ballers-accent) 55%, #C8921A);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.fs-pos-gk .fs-shirt {
+    color: #fff;
+    background: linear-gradient(180deg, #4ADE80, #16A34A 55%, #0F7A38);
+}
+
+.fs-name {
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(5, 11, 22, 0.82);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--chalk);
+    white-space: nowrap;
+}
+
+.fs-price {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--ballers-accent);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+}
+
+/* The captain's armband, on the shirt's shoulder. */
+.fs-armband {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    color: #0A1322;
+    background: #fff;
+    border: 2px solid var(--ballers-accent);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+}
+
+.fs-x2 {
+    position: absolute;
+    top: -4px;
+    left: calc(50% + 26px);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--ballers-accent);
+    text-shadow: 0 0 12px rgba(250, 204, 21, 0.8), 0 2px 4px rgba(0, 0, 0, 0.8);
+    opacity: 0;
+}
+
+/* Points for the week, risen off the shirt. */
+.fs-bubble {
+    position: relative;
+    display: grid;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    color: #0A1322;
+    background: #4ADE80;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+}
+
+/* The captain's two numbers share one place; the doubled one is the
+   finished state. */
+.fs-bubble > span {
+    grid-area: 1 / 1;
+    text-align: center;
+}
+
+.fs-bubble-base { opacity: 0; }
+
+.is-captain .fs-bubble {
+    background: var(--ballers-accent);
+}
+
+/* ── The table ──
+   Over the pitch, which dims behind it. In the finished state it is shown
+   under the pitch instead (see the still version). */
+.fs-table {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(380px, 100%);
+    translate: -50% -50%;
+    padding: 12px 14px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(232, 237, 245, 0.14);
+    background: rgba(5, 11, 22, 0.92);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    z-index: 4;
+}
+
+.fs-table-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--chalk);
+}
+
+.fs-climb {
+    color: #4ADE80;
+    font-size: 0.85rem;
+}
+
+.fs-table-body {
+    position: relative;
+    height: calc(var(--rows) * var(--row-h));
+    padding-left: 30px;
+}
+
+.fs-ranks {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fs-ranks li {
+    height: var(--row-h);
+    width: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--chalk-dim);
+}
+
+/* Placed by slot; the script moves them from where they were. */
+.fs-row {
+    position: absolute;
+    left: 30px;
+    right: 0;
+    top: 0;
+    height: calc(var(--row-h) - 4px);
+    margin-top: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: rgba(232, 237, 245, 0.05);
+    font-size: 0.85rem;
+    color: var(--chalk);
+    transform: translateY(calc(var(--slot) * var(--row-h)));
+}
+
+.fs-row-points {
+    font-variant-numeric: tabular-nums;
+    color: var(--chalk-dim);
+}
+
+.fs-row.is-you {
+    z-index: 1;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.28), rgba(250, 204, 21, 0.1));
+    border: 1px solid rgba(250, 204, 21, 0.6);
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.25);
+    font-weight: 700;
+}
+
+.fs-row.is-you .fs-row-points {
+    color: var(--ballers-accent);
+}
+
+/* ── Sparks ── */
+.fs-sparks {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* Made by the script, so they need ::deep to pick up this scope. */
+.fs-sparks ::deep .fs-spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff, #FFE066 45%, rgba(250, 204, 21, 0) 70%);
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+    opacity: 0;
+}
+
+/* ── Captions ── */
+.fs-captions {
+    display: grid;
+    max-width: 52ch;
+    min-height: 3.4em;
+    text-align: center;
+}
+
+.fs-caption {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--chalk);
+    opacity: 0;
+}
+
+/* Before the script runs, and in the still version, the captions are a list. */
+.fantasy-showcase:not(.is-live) .fs-captions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fantasy-showcase:not(.is-live) .fs-caption {
+    opacity: 1;
+    color: var(--chalk-dim);
+}
+
+/* ── Where you are in the story ── */
+.fs-acts {
+    position: relative;
+    z-index: 6;
+    display: none;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(5, 11, 22, 0.6);
+    border: 1px solid rgba(232, 237, 245, 0.1);
+}
+
+.fantasy-showcase.is-live .fs-acts {
+    display: flex;
+}
+
+.fs-act {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    color: var(--chalk-dim);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.fs-act:hover {
+    color: var(--chalk);
+}
+
+.fs-act:focus-visible {
+    outline: 2px solid var(--ballers-accent);
+    outline-offset: 2px;
+}
+
+.fs-act-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(232, 237, 245, 0.3);
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+.fs-act.is-current {
+    background: rgba(250, 204, 21, 0.12);
+    color: var(--chalk);
+}
+
+.fs-act.is-current .fs-act-dot {
+    background: var(--ballers-accent);
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+}
+
+.fs-play-hint {
+    display: none;
+    margin: -10px 0 0;
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(232, 237, 245, 0.45);
+    transition: opacity 0.4s ease;
+}
+
+.fantasy-showcase.is-live .fs-play-hint {
+    display: block;
+}
+
+.fantasy-showcase.is-playing .fs-play-hint {
+    opacity: 0;
+}
+
+.fantasy-showcase.is-touch .fs-play-hint {
+    display: none;
+}
+
+/* Matches the card showcase's button above it. */
+.fs-cta {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    color: #0A1322;
+    background: linear-gradient(180deg, #FFE066 0%, var(--ballers-accent) 48%, #C8921A 100%);
+    padding: 15px 34px;
+    border-radius: 4px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 10px 24px rgba(0, 0, 0, 0.42);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.fs-cta:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.fs-cta:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+/* ── Still version, and before the script runs ──
+   The finished picture: the eleven with their points and the armband, and the
+   table under the pitch rather than over it. */
+.fantasy-showcase:not(.is-live) .fs-stage {
+    flex-direction: column;
+    align-items: center;
+    gap: 56px;
+}
+
+.fantasy-showcase:not(.is-live) .fs-table {
+    position: relative;
+    left: auto;
+    top: auto;
+    translate: none;
+    opacity: 1;
+}
+
+.fantasy-showcase:not(.is-live) .fs-bubble {
+    opacity: 1;
+}
+
+/* ── Narrow screens ── */
+@media (max-width: 640px) {
+    .fs-frame {
+        padding: 72px 12px 80px;
+    }
+
+    .fs-player {
+        width: 64px;
+    }
+
+    .fs-shirt {
+        width: 34px;
+        height: 34px;
+        font-size: 0.9rem;
+    }
+
+    .fs-name {
+        font-size: 0.62rem;
+        padding: 1px 4px;
+    }
+
+    .fs-price,
+    .fs-bubble {
+        font-size: 0.62rem;
+    }
+
+    .fs-hud {
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 6px;
+    }
+
+    .fs-hud-item {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6px 4px;
+    }
+
+    .fs-hud dt {
+        font-size: 0.58rem;
+        letter-spacing: 0.06em;
+        text-align: center;
+    }
+
+    .fs-hud dd {
+        font-size: 1.2rem;
+    }
+
+    .fs-act-name {
+        display: none;
+    }
+
+    .fs-act {
+        padding: 8px;
+    }
+}

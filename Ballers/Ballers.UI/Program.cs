@@ -53,6 +53,7 @@ builder.Services.AddScoped<LeagueSettingsService>();
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<PlayerCardService>();
 builder.Services.AddScoped<PlayerAccountService>();
+builder.Services.AddScoped<FantasyService>();
 
 // One view model per page instance, so each page starts from fresh state.
 builder.Services.AddTransient<FixtureViewModel>();
@@ -78,5 +79,8 @@ builder.Services.AddTransient<AdminSeasonViewModel>();
 builder.Services.AddTransient<AdminGalleriesViewModel>();
 builder.Services.AddTransient<MyCardViewModel>();
 builder.Services.AddTransient<StatsViewModel>();
+builder.Services.AddTransient<FantasyViewModel>();
+builder.Services.AddTransient<FantasyTableViewModel>();
+builder.Services.AddTransient<FantasyTeamViewModel>();
 builder.Services.AddTransient<GalleryViewModel>();
 await builder.Build().RunAsync();

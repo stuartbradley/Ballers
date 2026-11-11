@@ -59,6 +59,11 @@ namespace Ballers.API.Data
         public DbSet<PlayerCardStats> PlayerCards => Set<PlayerCardStats>();
         public DbSet<PlayerPointsAward> PlayerPointsAwards => Set<PlayerPointsAward>();
         public DbSet<PlayerAccountRequest> PlayerAccountRequests => Set<PlayerAccountRequest>();
+        public DbSet<FantasyTeam> FantasyTeams => Set<FantasyTeam>();
+        public DbSet<FantasyPick> FantasyPicks => Set<FantasyPick>();
+        public DbSet<FantasyGameweekEntry> FantasyGameweekEntries => Set<FantasyGameweekEntry>();
+        public DbSet<FantasyEntryPick> FantasyEntryPicks => Set<FantasyEntryPick>();
+        public DbSet<FantasySettings> FantasySettings => Set<FantasySettings>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -313,6 +318,67 @@ namespace Ballers.API.Data
             // Managers read their queue by team and status on every squad page load.
             builder.Entity<PlayerAccountRequest>()
                 .HasIndex(r => new { r.RequestedTeamId, r.Status });
+
+            // ── Fantasy ──
+            // One team per account per season.
+            builder.Entity<FantasyTeam>()
+                .HasIndex(t => new { t.UserId, t.SeasonId })
+                .IsUnique();
+
+            builder.Entity<FantasyTeam>()
+                .HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<FantasyTeam>()
+                .HasOne(t => t.Season)
+                .WithMany()
+                .HasForeignKey(t => t.SeasonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<FantasyTeam>().Property(t => t.Name).HasMaxLength(30);
+            builder.Entity<FantasyTeam>().Property(t => t.Bank).HasPrecision(6, 1);
+            builder.Entity<FantasyTeam>().Property(t => t.PendingChip).HasMaxLength(20);
+
+            builder.Entity<FantasyPick>()
+                .HasOne(p => p.FantasyTeam)
+                .WithMany(t => t.Picks)
+                .HasForeignKey(p => p.FantasyTeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Restrict, not cascade: SQL Server refuses a second cascade path from
+            // Players (the other runs Players -> AspNetUsers.PlayerId -> FantasyTeams).
+            // Players are never deleted outside the debug wipe, which clears
+            // fantasy teams first.
+            builder.Entity<FantasyPick>()
+                .HasOne(p => p.Player)
+                .WithMany()
+                .HasForeignKey(p => p.PlayerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // A deadline locks once per team, however many requests race to lock it.
+            builder.Entity<FantasyGameweekEntry>()
+                .HasIndex(e => new { e.FantasyTeamId, e.Gameweek })
+                .IsUnique();
+
+            builder.Entity<FantasyGameweekEntry>()
+                .HasOne(e => e.FantasyTeam)
+                .WithMany(t => t.Entries)
+                .HasForeignKey(e => e.FantasyTeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<FantasyGameweekEntry>().Property(e => e.Chip).HasMaxLength(20);
+
+            // No foreign key to the player: a locked gameweek is history and
+            // stays as it was even if the player is later removed.
+            builder.Entity<FantasyEntryPick>()
+                .HasOne(p => p.Entry)
+                .WithMany(e => e.Picks)
+                .HasForeignKey(p => p.EntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<FantasySettings>().Property(s => s.Budget).HasPrecision(6, 1);
         }
 
     }

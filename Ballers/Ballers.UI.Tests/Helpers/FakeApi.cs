@@ -49,7 +49,7 @@ namespace Ballers.UI.Tests.Helpers
             return new HttpResponseMessage(request.Method == HttpMethod.Get ? HttpStatusCode.NotFound : HttpStatusCode.OK);
         }
 
-        private static HttpResponseMessage Json(object body)
+        public static HttpResponseMessage Json(object body)
             => new(HttpStatusCode.OK) { Content = JsonContent.Create(body, body.GetType(), options: new JsonSerializerOptions(JsonSerializerDefaults.Web)) };
     }
 }

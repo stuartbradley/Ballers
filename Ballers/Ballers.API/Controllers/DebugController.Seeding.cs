@@ -135,6 +135,9 @@ namespace Ballers.API.Controllers
 
         private async Task WipeAllDataAsync()
         {
+            // Fantasy picks hold on to players, so they go before them.
+            _db.FantasyTeams.RemoveRange(await _db.FantasyTeams.ToListAsync());
+            await _db.SaveChangesAsync();
             _db.PenaltyKicks.RemoveRange(await _db.PenaltyKicks.ToListAsync());
             await _db.SaveChangesAsync();
             _db.FairplayRatings.RemoveRange(await _db.FairplayRatings.ToListAsync());

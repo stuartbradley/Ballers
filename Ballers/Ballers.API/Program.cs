@@ -104,6 +104,7 @@ builder.Services.AddScoped<IGalleryService, GalleryService>();
 builder.Services.AddScoped<IPhotographerService, PhotographerService>();
 builder.Services.AddScoped<IRefereeService, RefereeService>();
 builder.Services.AddScoped<ITeamProfileService, TeamProfileService>();
+builder.Services.AddScoped<IFantasyService, FantasyService>();
 builder.Services.AddDomainEvents();
 builder.Services.AddHostedService<Ballers.API.BackgroundServices.PlayerPointsBackgroundService>();
 

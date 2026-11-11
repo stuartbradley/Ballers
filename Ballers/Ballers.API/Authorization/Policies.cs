@@ -16,6 +16,8 @@ namespace Ballers.API.Authorization
         // A manager looking after their squad, or an admin doing it for them.
         public const string SquadStaff = nameof(SquadStaff);
         public const string Player = nameof(Player);
+        // Who can enter the fantasy league: anyone who plays in or runs a team.
+        public const string FantasyEntrant = nameof(FantasyEntrant);
 
         public static IServiceCollection AddBallersAuthorization(this IServiceCollection services)
         {
@@ -26,6 +28,7 @@ namespace Ballers.API.Authorization
                 o.AddPolicy(Manager, p => p.RequireRole(AppRoles.Manager));
                 o.AddPolicy(SquadStaff, p => p.RequireRole(AppRoles.Manager, AppRoles.Admin));
                 o.AddPolicy(Player, p => p.RequireRole(AppRoles.Player));
+                o.AddPolicy(FantasyEntrant, p => p.RequireRole(AppRoles.Player, AppRoles.Manager));
             });
             services.AddScoped<IAuthorizationHandler, FixtureAccessHandler>();
             return services;

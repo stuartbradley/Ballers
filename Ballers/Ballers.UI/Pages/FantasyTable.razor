@@ -1,0 +1,75 @@
+@page "/fantasy/table"
+@inherits ViewModelComponent<FantasyTableViewModel>
+
+<PageTitle>Fantasy Table</PageTitle>
+
+<div class="fantasy-page">
+    <header class="fy-hero">
+        <h1>Fantasy table</h1>
+        <nav class="fy-tabs" aria-label="Fantasy">
+            <a class="fy-tab" href="/fantasy">My team</a>
+            <a class="fy-tab is-current" href="/fantasy/table" aria-current="page">Table</a>
+        </nav>
+    </header>
+
+    @if (Vm.Loading)
+    {
+        <div class="fy-loading"><LoadingSpinner /></div>
+    }
+    else if (Vm.Table.Rows.Count == 0)
+    {
+        <section class="fy-panel fy-center">
+            <h2>No teams yet</h2>
+            <p>Be the first: pick your eleven before the next deadline.</p>
+            <div class="fy-actions"><a class="fy-btn" href="/fantasy">Pick your team</a></div>
+        </section>
+    }
+    else
+    {
+        <section class="fy-panel">
+            @if (Vm.Table.Gameweek is int gw && Vm.Table.GameweekWinners.Count > 0)
+            {
+                <p class="fy-winners">
+                    Gameweek @gw winner@(Vm.Table.GameweekWinners.Count > 1 ? "s" : ""):
+                    <strong>@string.Join(", ", Vm.Table.GameweekWinners.Select(w => w.TeamName))</strong>
+                    with @Vm.Table.GameweekWinners[0].LastGameweekPoints points
+                </p>
+            }
+            <table class="fy-table">
+                <thead>
+                    <tr>
+                        <th class="num">#</th>
+                        <th>Team</th>
+                        <th class="num">GW</th>
+                        <th class="num">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Vm.Table.Rows)
+                    {
+                        <tr class="@(row.IsMine ? "is-mine" : "")">
+                            <td class="num">@row.Rank</td>
+                            <td>
+                                @if (Vm.Table.Gameweek != null)
+                                {
+                                    <a href="/fantasy/team/@row.TeamId">@row.TeamName</a>
+                                }
+                                else
+                                {
+                                    <span>@row.TeamName</span>
+                                }
+                                <small>@row.ManagerName</small>
+                            </td>
+                            <td class="num">@row.LastGameweekPoints</td>
+                            <td class="num"><strong>@row.TotalPoints</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</div>
+
+@code {
+    protected override Task OnInitializedAsync() => Vm.InitializeAsync();
+}

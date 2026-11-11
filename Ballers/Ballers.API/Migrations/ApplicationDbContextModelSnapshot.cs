@@ -130,6 +130,224 @@ namespace Ballers.API.Migrations
                     b.ToTable("FairplayRatings");
                 });
 
+            modelBuilder.Entity("Ballers.API.Models.FantasyEntryPick", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId");
+
+                    b.ToTable("FantasyEntryPicks");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyGameweekEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CaptainPlayerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Chip")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("FantasyTeamId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Gameweek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TransferCost")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TransfersMade")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FantasyTeamId", "Gameweek")
+                        .IsUnique();
+
+                    b.ToTable("FantasyGameweekEntries");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyPick", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FantasyTeamId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCaptain")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FantasyTeamId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("FantasyPicks");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Appearance")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Assist")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Budget")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("decimal(6,1)");
+
+                    b.Property<int>("CleanSheetDef")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CleanSheetGk")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CleanSheetMid")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConcededPerPointLost")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeadlineMinutesBefore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GoalDef")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GoalFwd")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GoalGk")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GoalMid")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxBankedTransfers")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxPerClub")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Motm")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnGoal")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RedCard")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TransferPenalty")
+                        .HasColumnType("int");
+
+                    b.Property<int>("YellowCard")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FantasySettings");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyTeam", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Bank")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("decimal(6,1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FirstGameweek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FreeTransfers")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastLockedGameweek")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PendingChip")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("PendingGameweek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PendingTransfers")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SeasonId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TripleCaptainUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("WildcardFirstHalfUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("WildcardSecondHalfUsed")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeasonId");
+
+                    b.HasIndex("UserId", "SeasonId")
+                        .IsUnique();
+
+                    b.ToTable("FantasyTeams");
+                });
+
             modelBuilder.Entity("Ballers.API.Models.Fixture", b =>
                 {
                     b.Property<int>("Id")
@@ -1122,6 +1340,66 @@ namespace Ballers.API.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("Ballers.API.Models.FantasyEntryPick", b =>
+                {
+                    b.HasOne("Ballers.API.Models.FantasyGameweekEntry", "Entry")
+                        .WithMany("Picks")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyGameweekEntry", b =>
+                {
+                    b.HasOne("Ballers.API.Models.FantasyTeam", "FantasyTeam")
+                        .WithMany("Entries")
+                        .HasForeignKey("FantasyTeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FantasyTeam");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyPick", b =>
+                {
+                    b.HasOne("Ballers.API.Models.FantasyTeam", "FantasyTeam")
+                        .WithMany("Picks")
+                        .HasForeignKey("FantasyTeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ballers.API.Models.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FantasyTeam");
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyTeam", b =>
+                {
+                    b.HasOne("Ballers.API.Models.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ballers.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Season");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Ballers.API.Models.Fixture", b =>
                 {
                     b.HasOne("Ballers.API.Models.Player", "AwayCaptain")
@@ -1477,6 +1755,18 @@ namespace Ballers.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyGameweekEntry", b =>
+                {
+                    b.Navigation("Picks");
+                });
+
+            modelBuilder.Entity("Ballers.API.Models.FantasyTeam", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("Picks");
                 });
 
             modelBuilder.Entity("Ballers.API.Models.Fixture", b =>

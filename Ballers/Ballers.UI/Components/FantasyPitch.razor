@@ -1,0 +1,60 @@
+@* A fantasy eleven laid out on a pitch, forwards at the top and the keeper at
+   the bottom, one row per position. Used to build a team (each shirt shows a
+   price, and tapping one selects it) and to look at a locked team (each shirt
+   shows its points). Any formation fits: a row just holds however many
+   players that position has. *@
+
+<div class="fp-pitch">
+    <div class="fp-mark fp-half" aria-hidden="true"></div>
+    <div class="fp-mark fp-circle" aria-hidden="true"></div>
+    <div class="fp-mark fp-box fp-box-top" aria-hidden="true"></div>
+    <div class="fp-mark fp-box fp-box-bottom" aria-hidden="true"></div>
+
+    @foreach (var pos in new[] { "FWD", "MID", "DEF", "GK" })
+    {
+        var row = Items.Where(i => i.Position == pos).ToList();
+        var open = EmptySlots?.GetValueOrDefault(pos) ?? 0;
+        <div class="fp-row">
+            @foreach (var item in row)
+            {
+                <button type="button" class="fp-player fp-pos-@pos.ToLower() @(item.PlayerId == SelectedId ? "is-selected" : "")"
+                        disabled="@(!OnSelect.HasDelegate)"
+                        @onclick="() => OnSelect.InvokeAsync(item.PlayerId)"
+                        aria-label="@($"{item.Name}, {item.TeamName}{(item.CaptainMark != null ? ", captain" : "")}")">
+                    <span class="fp-shirt">
+                        @item.Number
+                        @if (item.CaptainMark != null)
+                        {
+                            <span class="fp-armband">@item.CaptainMark</span>
+                        }
+                    </span>
+                    <span class="fp-name">@item.Name</span>
+                    @if (item.Caption != null)
+                    {
+                        <span class="fp-caption @(item.CaptionHighlight ? "is-lit" : "")">@item.Caption</span>
+                    }
+                </button>
+            }
+            @for (var i = 0; i < open; i++)
+            {
+                <span class="fp-player fp-empty" aria-hidden="true">
+                    <span class="fp-shirt">+</span>
+                    <span class="fp-name">@pos</span>
+                </span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    public sealed record Item(int PlayerId, string Name, int Number, string Position, string TeamName,
+        string? Caption, string? CaptainMark = null, bool CaptionHighlight = false);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = Array.Empty<Item>();
+
+    // Ghost shirts for the places still to fill while building, by position.
+    [Parameter] public IReadOnlyDictionary<string, int>? EmptySlots { get; set; }
+
+    [Parameter] public int? SelectedId { get; set; }
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+}

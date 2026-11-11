@@ -1,0 +1,77 @@
+@page "/fantasy/team/{Id:int}"
+@inherits ViewModelComponent<FantasyTeamViewModel>
+
+<PageTitle>@(Vm.Team?.Name ?? "Fantasy team")</PageTitle>
+
+<div class="fantasy-page">
+    <header class="fy-hero">
+        <h1>@(Vm.Team?.Name ?? "Fantasy team")</h1>
+        @if (Vm.Team != null)
+        {
+            <p class="fy-deadline">@Vm.Team.ManagerName · <strong>@Vm.Team.TotalPoints</strong> points this season</p>
+        }
+        <nav class="fy-tabs" aria-label="Fantasy">
+            <a class="fy-tab" href="/fantasy">My team</a>
+            <a class="fy-tab" href="/fantasy/table">Table</a>
+        </nav>
+    </header>
+
+    @if (Vm.Loading)
+    {
+        <div class="fy-loading"><LoadingSpinner /></div>
+    }
+    else if (Vm.Team == null)
+    {
+        <section class="fy-panel fy-center">
+            <h2>Nothing to see yet</h2>
+            <p>A team shows here once its first deadline has passed.</p>
+        </section>
+    }
+    else
+    {
+        <div class="fy-view">
+            <div class="fy-gw-picker">
+                <a class="fy-btn fy-btn-small fy-btn-ghost"
+                   href="@($"/fantasy/team/{Id}?gameweek={Vm.Previous}")" aria-label="Previous gameweek"
+                   style="@(Vm.Previous == null ? "visibility:hidden" : null)">‹</a>
+                <strong>Gameweek @Vm.Team.Gameweek</strong>
+                <a class="fy-btn fy-btn-small fy-btn-ghost"
+                   href="@($"/fantasy/team/{Id}?gameweek={Vm.Next}")" aria-label="Next gameweek"
+                   style="@(Vm.Next == null ? "visibility:hidden" : null)">›</a>
+            </div>
+
+            <dl class="fy-stats">
+                <div><dt>Points</dt><dd>@Vm.Team.Points</dd></div>
+                @if (Vm.Team.TransferCost > 0)
+                {
+                    <div><dt>Transfers</dt><dd class="is-bad">-@Vm.Team.TransferCost</dd></div>
+                }
+                @if (Vm.Team.Chip != null)
+                {
+                    <div><dt>Chip</dt><dd>@(Vm.Team.Chip == "wildcard" ? "Wildcard" : "Triple Captain")</dd></div>
+                }
+                <div><dt>Formation</dt><dd>@Vm.Team.Formation</dd></div>
+            </dl>
+
+            <div style="margin-top:16px">
+                <FantasyPitch Items="PitchItems" />
+            </div>
+            <p class="fy-hint">Captain's points are shown already multiplied. A dash means their game isn't in yet.</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery] public int? Gameweek { get; set; }
+
+    // Runs on first load and whenever the gameweek arrows change the query.
+    protected override Task OnParametersSetAsync() => Vm.LoadAsync(Id, Gameweek);
+
+    private IReadOnlyList<FantasyPitch.Item> PitchItems => Vm.Team!.Picks
+        .Select(p => new FantasyPitch.Item(p.PlayerId, p.Name, p.Number, p.Position, p.TeamName,
+            p.Points is int pts ? $"{pts} pts" : "–",
+            p.IsCaptain ? (Vm.Team.Chip == "triple-captain" ? "TC" : "C") : null,
+            CaptionHighlight: p.Points is > 0))
+        .ToList();
+}
