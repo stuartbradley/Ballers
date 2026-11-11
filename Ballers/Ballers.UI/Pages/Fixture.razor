@@ -85,6 +85,10 @@
             {
                 <p class="fx-note">🔒 The admins have locked fixtures for now, so nothing here can be changed.</p>
             }
+            @if (f.IsWalkover)
+            {
+                <p class="fx-note is-amber">Walkover: <strong>@(f.HomeScore > f.AwayScore ? f.AwayTeam : f.HomeTeam)</strong> couldn't field a team, so the game was awarded <strong>3-0</strong> to @(f.HomeScore > f.AwayScore ? f.HomeTeam : f.AwayTeam). There are no stats to enter.</p>
+            }
             @if (Vm.AwaitingOtherTeamStats)
             {
                 <p class="fx-note is-amber">⏳ Waiting on <strong>@Vm.TeamYetToSubmit</strong> to send their stats. The result stays off the table until both teams have.</p>

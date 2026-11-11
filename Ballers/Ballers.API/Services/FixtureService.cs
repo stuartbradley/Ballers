@@ -31,6 +31,9 @@ namespace Ballers.API.Services
         Task<TrueMotmDto?> GetTrueMotmAsync(int fixtureId);
         Task<bool> SetTrueMotmAsync(int fixtureId, int? playerId);
         Task<List<TrueMotmRowDto>> GetTrueMotmLogAsync();
+        Task<List<WalkoverFixtureDto>> GetWalkoverFixturesAsync();
+        Task<string?> AwardWalkoverAsync(int fixtureId, int winnerTeamId);
+        Task<string?> UndoWalkoverAsync(int fixtureId);
     }
 
     public partial class FixtureService : IFixtureService
@@ -89,6 +92,7 @@ namespace Ballers.API.Services
                 AwayViceCaptainName = f.AwayViceCaptain?.Name,
                 HomeStatsSubmitted = f.HomeStatsSubmitted,
                 AwayStatsSubmitted = f.AwayStatsSubmitted,
+                IsWalkover = f.IsWalkover,
             };
         }
 
@@ -140,6 +144,7 @@ namespace Ballers.API.Services
                     SeasonIsActive = f.Season != null && f.Season.IsActive,
                     HomeStatsSubmitted = f.HomeStatsSubmitted,
                     AwayStatsSubmitted = f.AwayStatsSubmitted,
+                    IsWalkover = f.IsWalkover,
                     ManagerCaptainSet = teamId != null &&
                         ((f.HomeTeamId == teamId && f.HomeCaptainId != null) || (f.AwayTeamId == teamId && f.AwayCaptainId != null))
                 })
@@ -175,10 +180,11 @@ namespace Ballers.API.Services
                 var pensSet = pensFixtureIds.ToHashSet();
                 foreach (var f in fixtures)
                 {
-                    f.ManagerStatsSubmitted = submittedSet.Contains(f.Id);
-                    f.ManagerSquadSubmitted = squadCounts.ContainsKey(f.Id);
+                    // A walkover has nothing for either manager to send.
+                    f.ManagerStatsSubmitted = submittedSet.Contains(f.Id) || f.IsWalkover;
+                    f.ManagerSquadSubmitted = squadCounts.ContainsKey(f.Id) || f.IsWalkover;
                     f.ManagerSquadCount = squadCounts.GetValueOrDefault(f.Id);
-                    f.ManagerPensSubmitted = pensSet.Contains(f.Id);
+                    f.ManagerPensSubmitted = pensSet.Contains(f.Id) || f.IsWalkover;
                 }
             }
 
@@ -257,6 +263,7 @@ namespace Ballers.API.Services
                     f.Location,
                     f.Postcode,
                     f.IsPlayed,
+                    f.IsWalkover,
                     f.HomeScore,
                     f.AwayScore,
                     f.SeasonId,
@@ -347,6 +354,7 @@ namespace Ballers.API.Services
                                 Location = f.Location ?? "",
                                 Postcode = f.Postcode ?? "",
                                 IsPlayed = f.IsPlayed,
+                                IsWalkover = f.IsWalkover,
                                 HomeScore = f.HomeScore,
                                 AwayScore = f.AwayScore,
                                 HomeScorers = f.IsPlayed

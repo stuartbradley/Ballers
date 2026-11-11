@@ -214,6 +214,67 @@
             }
         </section>
 
+        @if (Vm.ActiveSeason != null)
+        {
+            var picked = Vm.WalkoverPicked;
+            <section class="adm-card" aria-labelledby="walkovers-title">
+                <div class="adm-card-head">
+                    <div>
+                        <h2 id="walkovers-title">Walkovers</h2>
+                        <p class="adm-card-sub">When a side can't field a team, award the game 3-0 to the team that turned up. It counts in the league table and as a 3-0 shootout win, but no player is credited with the goals.</p>
+                    </div>
+                </div>
+
+                <div class="adm-toolbar" style="margin:0 0 12px;justify-content:flex-start;flex-wrap:wrap">
+                    <select class="adm-input" style="max-width:340px" value="@Vm.WalkoverFixtureId"
+                            @onchange="e => Vm.PickWalkoverFixture(int.TryParse(e.Value?.ToString(), out var id) ? id : 0)">
+                        <option value="0">Choose a fixture…</option>
+                        @foreach (var w in Vm.OpenWalkovers)
+                        {
+                            <option value="@w.Id">Week @w.Week · @w.HomeTeam v @w.AwayTeam@(w.Kickoff.HasValue ? $" · {w.Kickoff:d MMM}" : "")</option>
+                        }
+                    </select>
+                    @if (picked != null)
+                    {
+                        <span class="adm-row-sub">Awarded to</span>
+                        <button type="button" class="adm-btn is-small @(Vm.WalkoverWinnerId == picked.HomeTeamId ? "is-primary" : "")"
+                                @onclick="() => Vm.WalkoverWinnerId = picked.HomeTeamId">@picked.HomeTeam</button>
+                        <button type="button" class="adm-btn is-small @(Vm.WalkoverWinnerId == picked.AwayTeamId ? "is-primary" : "")"
+                                @onclick="() => Vm.WalkoverWinnerId = picked.AwayTeamId">@picked.AwayTeam</button>
+                    }
+                    <button type="button" class="adm-btn" disabled="@(picked == null || Vm.WalkoverWinnerId == 0)" @onclick="AwardWalkover">Award walkover</button>
+                </div>
+
+                @if (!Vm.OpenWalkovers.Any())
+                {
+                    <p class="adm-empty">No fixtures waiting on stats in the active season.</p>
+                }
+
+                @if (Vm.AwardedWalkovers.Any())
+                {
+                    <div class="adm-rows">
+                        @foreach (var w in Vm.AwardedWalkovers)
+                        {
+                            <div class="adm-row">
+                                <span class="adm-row-main">
+                                    <span class="adm-row-title">@w.HomeTeam @w.HomeScore–@w.AwayScore @w.AwayTeam</span>
+                                    <span class="adm-row-sub">Walkover · Week @w.Week@(w.Kickoff.HasValue ? $" · {w.Kickoff:d MMM yyyy}" : "")</span>
+                                </span>
+                                <span class="adm-row-end">
+                                    <button type="button" class="adm-btn is-small" @onclick="() => UndoWalkover(w)">Undo</button>
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (Vm.WalkoverMessage != null)
+                {
+                    <div class="adm-msg @(Vm.WalkoverIsError ? "is-error" : "is-ok")">@Vm.WalkoverMessage</div>
+                }
+            </section>
+        }
+
         @if (Vm.Seasons.Any())
         {
             <section class="adm-card adm-danger" aria-labelledby="danger-title">
@@ -277,5 +338,24 @@
             $"This permanently removes every fixture, result, stat and knockout game in Season {s.SeasonNumber}. It can't be undone.",
             "Delete for good", danger: true, typeToConfirm: s.SeasonNumber.ToString());
         if (ok) await Vm.DeleteSeason(s);
+    }
+
+    private async Task AwardWalkover()
+    {
+        if (Vm.WalkoverPicked is not { } w || Vm.WalkoverWinnerId == 0) return;
+
+        var (winner, loser) = Vm.WalkoverWinnerId == w.HomeTeamId ? (w.HomeTeam, w.AwayTeam) : (w.AwayTeam, w.HomeTeam);
+        var ok = await confirm.Ask($"Award {winner} a walkover?",
+            $"{loser} couldn't field a team, so {winner} win 3-0. The result goes in the table straight away, no stats can be entered for the game, and both teams are notified.",
+            "Award walkover");
+        if (ok) await Vm.AwardWalkover();
+    }
+
+    private async Task UndoWalkover(Ballers.Shared.WalkoverFixtureDto w)
+    {
+        var ok = await confirm.Ask($"Undo the {w.HomeTeam} v {w.AwayTeam} walkover?",
+            "The 3-0 comes off the table and the fixture goes back to waiting on stats from both teams.",
+            "Undo walkover");
+        if (ok) await Vm.UndoWalkover(w);
     }
 }

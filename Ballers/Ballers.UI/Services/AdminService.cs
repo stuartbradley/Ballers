@@ -108,5 +108,17 @@ namespace Ballers.Services
 
         public Task DeleteSeason(int id) =>
             _http.DeleteOk($"api/admin/seasons/{id}", "Couldn't delete the season.");
+
+        // ── Walkovers ──
+
+        public Task<List<WalkoverFixtureDto>> GetWalkoverFixtures() =>
+            _http.GetListOrEmpty<WalkoverFixtureDto>("api/admin/walkovers");
+
+        public Task AwardWalkover(int fixtureId, int winnerTeamId) =>
+            _http.PostOk($"api/admin/fixtures/{fixtureId}/walkover",
+                new AwardWalkoverRequest { WinnerTeamId = winnerTeamId }, "Couldn't award the walkover.");
+
+        public Task UndoWalkover(int fixtureId) =>
+            _http.DeleteOk($"api/admin/fixtures/{fixtureId}/walkover", "Couldn't undo the walkover.");
     }
 }

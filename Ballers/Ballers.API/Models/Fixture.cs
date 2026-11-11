@@ -50,6 +50,54 @@ namespace Ballers.API.Models
         public string? KnockoutRound { get; set; }
         public int KnockoutSlot { get; set; }
 
+        // The other side couldn't field a team, so the admin awarded the game 3-0.
+        // No one scored, so there are no player stats; the score is set directly
+        // and the fixture takes no stats until the walkover is undone.
+        public bool IsWalkover { get; set; }
+
+        public const int WalkoverGoals = 3;
+
+        /// <summary>
+        /// Awards the game 3-0 to <paramref name="winnerTeamId"/> because the
+        /// other side couldn't field a team. It counts in the table like any
+        /// other result, but no player is credited with the goals. League games
+        /// only, and only before any stats are in. Returns why it can't be
+        /// awarded, or null once it has been.
+        /// </summary>
+        public string? AwardWalkover(int winnerTeamId, bool hasStats)
+        {
+            if (IsKnockout)
+                return "Knockout games can't be awarded as a walkover.";
+            if (winnerTeamId != HomeTeamId && winnerTeamId != AwayTeamId)
+                return "The winner must be one of the two teams in the fixture.";
+            if (IsWalkover)
+                return "This fixture is already a walkover.";
+            if (IsPlayed || HomeStatsSubmitted || AwayStatsSubmitted || hasStats)
+                return "Stats are already in for this game, so it can't be a walkover.";
+
+            bool homeWins = winnerTeamId == HomeTeamId;
+            HomeScore = homeWins ? WalkoverGoals : 0;
+            AwayScore = homeWins ? 0 : WalkoverGoals;
+            IsWalkover = true;
+            HomeStatsSubmitted = AwayStatsSubmitted = IsPlayed = true;
+            TrueMotmPlayerId = null;
+
+            Raise(new FixtureWalkoverAwarded(Id, winnerTeamId, homeWins ? AwayTeamId : HomeTeamId));
+            return null;
+        }
+
+        /// <summary>Puts a walkover back to an unplayed game awaiting stats.</summary>
+        public string? UndoWalkover()
+        {
+            if (!IsWalkover)
+                return "This fixture isn't a walkover.";
+
+            IsWalkover = false;
+            HomeScore = AwayScore = 0;
+            HomeStatsSubmitted = AwayStatsSubmitted = IsPlayed = false;
+            return null;
+        }
+
         /// <summary>
         /// Records that a side has sent its stats; a null team means the whole
         /// fixture was submitted at once, which counts as both. The result is only

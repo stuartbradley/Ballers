@@ -182,6 +182,40 @@ namespace Ballers.Tests
             Assert.All(rows, r => Assert.Equal(0, r.Played));
         }
 
+        [Fact]
+        public async Task GetTableAsync_Walkover_CountsAsAThreeNilShootoutWin()
+        {
+            var db = await SeedBase(nameof(GetTableAsync_Walkover_CountsAsAThreeNilShootoutWin));
+            var f = db.Fixtures.Single();
+            f.IsWalkover = true;
+            (f.HomeScore, f.AwayScore) = (0, 3);
+            await db.SaveChangesAsync();
+
+            var rows = await new PenaltyService(db).GetTableAsync(1);
+
+            var a = rows.Single(r => r.Team == "Team A");
+            var b = rows.Single(r => r.Team == "Team B");
+            Assert.Equal((1, 0, 1, 0, 3), (b.Played, b.Lost, b.Won, b.PenaltiesAgainst, b.PenaltiesFor));
+            Assert.Equal((1, 1, 0, 3, 0), (a.Played, a.Lost, a.Won, a.PenaltiesAgainst, a.PenaltiesFor));
+            Assert.Equal(1, b.Position);
+        }
+
+        [Fact]
+        public async Task GetTableAsync_Walkover_IgnoresAnyKicksEntered()
+        {
+            var db = await SeedBase(nameof(GetTableAsync_Walkover_IgnoresAnyKicksEntered));
+            var f = db.Fixtures.Single();
+            f.IsWalkover = true;
+            (f.HomeScore, f.AwayScore) = (3, 0);
+            await db.SaveChangesAsync();
+            await AddShootout(db, 1, new[] { 0, 0, 0, 0, 0 }, new[] { 1, 1, 1, 1, 1 });
+
+            var rows = await new PenaltyService(db).GetTableAsync(1);
+
+            var a = rows.Single(r => r.Team == "Team A");
+            Assert.Equal((1, 1, 3, 0), (a.Played, a.Won, a.PenaltiesFor, a.PenaltiesAgainst));
+        }
+
         // ── GetShootoutAsync ────────────────────────────────────────────
 
         [Fact]

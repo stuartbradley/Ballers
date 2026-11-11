@@ -68,6 +68,9 @@ namespace Ballers.API.Controllers
             if (!await MayActOnAsync(fixture)) return Forbid();
 
             // An admin names the side; a manager always kicks for their own.
+            if (User.IsSiteAdmin() && teamId is int t && t != fixture.HomeTeamId && t != fixture.AwayTeamId)
+                return BadRequest("The team must be one of the two sides in the fixture.");
+
             int resolvedTeamId = User.IsSiteAdmin()
                 ? (teamId ?? fixture.HomeTeamId)
                 : (user.TeamId == fixture.HomeTeamId ? fixture.HomeTeamId : fixture.AwayTeamId);

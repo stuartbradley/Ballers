@@ -16,8 +16,10 @@ namespace Ballers.Services
         public Task<PenaltyShootoutDto?> GetShootout(int fixtureId) =>
             _httpClient.GetOrDefault<PenaltyShootoutDto>($"api/penalty/{fixtureId}");
 
-        public Task SubmitKicks(int fixtureId, List<PenaltyKickEntry> kicks) =>
-            _httpClient.PostOk($"api/penalty/{fixtureId}/kicks",
+        // teamId is only honoured for admins, who use it to pick the home or
+        // away side; a manager's team always comes from their account.
+        public Task SubmitKicks(int fixtureId, List<PenaltyKickEntry> kicks, int? teamId = null) =>
+            _httpClient.PostOk($"api/penalty/{fixtureId}/kicks" + (teamId is int id ? $"?teamId={id}" : ""),
                 new SubmitPenaltyKicksRequest { Kicks = kicks }, "Failed to submit penalty kicks.");
 
         public Task<List<PenaltyTableRowDto>> GetTable(int seasonId) =>

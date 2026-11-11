@@ -188,6 +188,35 @@ namespace Ballers.API.Controllers
             catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
         }
 
+        // ── Walkovers ───────────────────────────────────────────────────
+
+        [HttpGet("walkovers")]
+        public async Task<IActionResult> GetWalkoverFixtures()
+            => Ok(await _fixtures.GetWalkoverFixturesAsync());
+
+        // Both teams are told through FixtureWalkoverAwarded.
+        [HttpPost("fixtures/{id}/walkover")]
+        public async Task<IActionResult> AwardWalkover(int id, Ballers.Shared.AwardWalkoverRequest request)
+        {
+            try
+            {
+                var problem = await _fixtures.AwardWalkoverAsync(id, request.WinnerTeamId);
+                return problem == null ? Ok() : Conflict(problem);
+            }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        }
+
+        [HttpDelete("fixtures/{id}/walkover")]
+        public async Task<IActionResult> UndoWalkover(int id)
+        {
+            try
+            {
+                var problem = await _fixtures.UndoWalkoverAsync(id);
+                return problem == null ? Ok() : Conflict(problem);
+            }
+            catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        }
+
         [HttpPost("seasons/{id}/activate")]
         public async Task<IActionResult> ActivateSeason(int id)
         {

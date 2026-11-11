@@ -110,6 +110,10 @@ namespace Ballers.API.Services
             var fixture = await _db.Fixtures.FindAsync(fixtureId)
                 ?? throw new KeyNotFoundException($"Fixture {fixtureId} not found.");
 
+            // A walkover's score is set by the admin; stats would overwrite it.
+            if (fixture.IsWalkover)
+                throw new InvalidOperationException("This game was a walkover, so there are no stats to enter.");
+
             // Enforce at most one MOTM per submission
             bool foundMotm = false;
             foreach (var s in stats)

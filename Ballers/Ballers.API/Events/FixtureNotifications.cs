@@ -9,7 +9,8 @@ namespace Ballers.API.Events
     public sealed class FixtureNotifications :
         IDomainEventHandler<FixtureStatsSubmitted>,
         IDomainEventHandler<FixtureRescheduled>,
-        IDomainEventHandler<FixtureSidesSwapped>
+        IDomainEventHandler<FixtureSidesSwapped>,
+        IDomainEventHandler<FixtureWalkoverAwarded>
     {
         private readonly ApplicationDbContext _db;
         private readonly INotificationService _notifications;
@@ -65,6 +66,14 @@ namespace Ballers.API.Events
                     $"{swapped} An admin swapped it; you're away now.",
                     $"/fixture/{e.FixtureId}",
                     e.FixtureId);
+        }
+
+        public async Task HandleAsync(FixtureWalkoverAwarded e, CancellationToken ct)
+        {
+            var msg = $"Walkover: {await TeamName(e.WinnerTeamId)} awarded a 3-0 win over {await TeamName(e.LoserTeamId)}.";
+            var link = $"/fixture/{e.FixtureId}";
+            await _notifications.CreateForTeamAsync(e.WinnerTeamId, NotificationType.ResultSubmitted, msg, link, e.FixtureId);
+            await _notifications.CreateForTeamAsync(e.LoserTeamId, NotificationType.ResultSubmitted, msg, link, e.FixtureId);
         }
     }
 }

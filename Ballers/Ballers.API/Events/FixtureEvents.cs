@@ -7,4 +7,7 @@ namespace Ballers.API.Events
 
     // Team ids are after the swap: the new home side used to be away.
     public sealed record FixtureSidesSwapped(int FixtureId, int HomeTeamId, int AwayTeamId, bool ByAdmin) : IDomainEvent;
+
+    // The admin gave the winner a 3-0 because the loser couldn't field a team.
+    public sealed record FixtureWalkoverAwarded(int FixtureId, int WinnerTeamId, int LoserTeamId) : IDomainEvent;
 }

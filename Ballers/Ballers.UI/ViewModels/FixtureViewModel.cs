@@ -150,7 +150,10 @@ namespace Ballers.ViewModels
 
         public record StepInfo(string Key, int Number, string Label, string Hint, bool Done, bool Locked);
 
-        public IEnumerable<StepInfo> Steps => new[]
+        // A walkover has no squad, stats or pens to enter: the admin set the 3-0.
+        public IEnumerable<StepInfo> Steps => Fixture!.IsWalkover ? AllSteps.Take(1) : AllSteps;
+
+        private IEnumerable<StepInfo> AllSteps => new[]
         {
             new StepInfo("setup", 1, "Setup", "When, where, ref", SetupDone, false),
             new StepInfo("squad", 2, "Squad", "Before kickoff", SquadSelected && CaptainPlayerId != null, false),
@@ -272,6 +275,7 @@ namespace Ballers.ViewModels
         // (then pens); before it, setup if it's yours and not done, else the squad.
         private string StartingStep(string? tab)
         {
+            if (Fixture!.IsWalkover) return "setup";
             var asked = tab switch { "stats" => "result", "overview" => "setup", { } t => t, _ => null };
             if (asked is "setup" or "squad" or "pens") return asked;
             if (asked == "result") return SquadSelected ? "result" : "squad";
@@ -660,7 +664,7 @@ namespace Ballers.ViewModels
             }
 
             Busy = true;
-            await _penalties.SubmitKicks(Fixture!.Id, kicks);
+            await _penalties.SubmitKicks(Fixture!.Id, kicks, AdminTeamId);
             await LoadFixture();
             Busy = false;
             await ShowToast("Penalties sent. That's this one done! 🏁");

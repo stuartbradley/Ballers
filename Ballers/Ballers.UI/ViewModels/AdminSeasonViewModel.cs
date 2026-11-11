@@ -62,9 +62,11 @@ namespace Ballers.ViewModels
         {
             var seasonsTask = _admin.GetSeasons();
             var teamsTask = _admin.GetTeams();
-            await Task.WhenAll(seasonsTask, teamsTask);
+            var walkoversTask = _admin.GetWalkoverFixtures();
+            await Task.WhenAll(seasonsTask, teamsTask, walkoversTask);
             Seasons = seasonsTask.Result;
             Teams = teamsTask.Result;
+            Walkovers = walkoversTask.Result;
             Loading = false;
         }
 
@@ -179,6 +181,55 @@ namespace Ballers.ViewModels
             return $"Season {s.SeasonNumber} deleted.";
         });
 
+        // ── Walkovers ──
+
+        // Active-season league games still waiting on stats, and those already awarded.
+        public List<Ballers.Shared.WalkoverFixtureDto> Walkovers { get; private set; } = new();
+        public IEnumerable<Ballers.Shared.WalkoverFixtureDto> OpenWalkovers => Walkovers.Where(w => !w.IsWalkover);
+        public IEnumerable<Ballers.Shared.WalkoverFixtureDto> AwardedWalkovers => Walkovers.Where(w => w.IsWalkover);
+        public int WalkoverFixtureId { get; private set; }
+        public int WalkoverWinnerId { get; set; }
+        public Ballers.Shared.WalkoverFixtureDto? WalkoverPicked => OpenWalkovers.FirstOrDefault(w => w.Id == WalkoverFixtureId);
+        public string? WalkoverMessage { get; private set; }
+        public bool WalkoverIsError { get; private set; }
+
+        public void PickWalkoverFixture(int id)
+        {
+            WalkoverFixtureId = id;
+            WalkoverWinnerId = 0;
+        }
+
+        public Task AwardWalkover() => RunWalkover(async () =>
+        {
+            var w = WalkoverPicked!;
+            var (winner, loser) = WalkoverWinnerId == w.HomeTeamId ? (w.HomeTeam, w.AwayTeam) : (w.AwayTeam, w.HomeTeam);
+            await _admin.AwardWalkover(w.Id, WalkoverWinnerId);
+            WalkoverFixtureId = WalkoverWinnerId = 0;
+            return $"{winner} awarded a 3-0 walkover over {loser}.";
+        });
+
+        public Task UndoWalkover(Ballers.Shared.WalkoverFixtureDto w) => RunWalkover(async () =>
+        {
+            await _admin.UndoWalkover(w.Id);
+            return $"Walkover undone. {w.HomeTeam} v {w.AwayTeam} is waiting on stats again.";
+        });
+
+        private async Task RunWalkover(Func<Task<string>> action)
+        {
+            WalkoverMessage = null;
+            try
+            {
+                WalkoverMessage = await action();
+                WalkoverIsError = false;
+            }
+            catch (Exception ex)
+            {
+                WalkoverIsError = true;
+                WalkoverMessage = ex.Message;
+            }
+            Walkovers = await _admin.GetWalkoverFixtures();
+        }
+
         private async Task Run(Func<Task<string>> action)
         {
             SeasonMessage = null;
@@ -187,6 +238,7 @@ namespace Ballers.ViewModels
                 SeasonMessage = await action();
                 SeasonIsError = false;
                 Seasons = await _admin.GetSeasons();
+                Walkovers = await _admin.GetWalkoverFixtures();
             }
             catch (Exception ex)
             {
