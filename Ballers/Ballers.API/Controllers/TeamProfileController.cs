@@ -70,11 +70,9 @@ namespace Ballers.API.Controllers
         // Current-season wins drive the manager card tier (bronze < 3 ≤ silver < 6 ≤ gold).
         private async Task<TeamProfileDto> BuildProfileDto(Team team)
         {
-            var today = DateTime.UtcNow;
-
             var wins = await _db.Fixtures
                 .Where(f => f.IsPlayed
-                    && f.Season!.StartDate <= today && f.Season.EndDate >= today
+                    && f.Season!.IsActive
                     && ((f.HomeTeamId == team.Id && f.HomeScore > f.AwayScore)
                      || (f.AwayTeamId == team.Id && f.AwayScore > f.HomeScore)))
                 .CountAsync();
@@ -102,8 +100,6 @@ namespace Ballers.API.Controllers
             var team = await _db.Teams.FindAsync(id);
             if (team == null) return NotFound();
 
-            var today = DateTime.UtcNow;
-
             var players = await _db.Players
                 .Where(p => p.TeamId == id && p.IsActive)
                 .OrderBy(p => p.Number)
@@ -115,8 +111,7 @@ namespace Ballers.API.Controllers
                 .Where(s =>
                     playerIds.Contains(s.PlayerId) &&
                     s.Fixture!.IsPlayed &&
-                    s.Fixture.Season!.StartDate <= today &&
-                    s.Fixture.Season.EndDate >= today)
+                    s.Fixture.Season!.IsActive)
                 .GroupBy(s => s.PlayerId)
                 .Select(g => new
                 {

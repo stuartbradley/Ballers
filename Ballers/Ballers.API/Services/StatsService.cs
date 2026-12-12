@@ -132,13 +132,11 @@ namespace Ballers.API.Services
 
         public async Task<WinLossDrawResult> GetWinLossAsync(int teamId)
         {
-            var today = DateTime.UtcNow;
 
             var fixtures = await _db.Fixtures
                 .Where(f =>
                     f.IsPlayed &&
-                    f.Season!.StartDate <= today &&
-                    f.Season.EndDate >= today &&
+                    f.Season!.IsActive &&
                     (f.HomeTeamId == teamId || f.AwayTeamId == teamId))
                 .ToListAsync();
 

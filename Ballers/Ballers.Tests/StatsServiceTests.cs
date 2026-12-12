@@ -13,7 +13,7 @@ namespace Ballers.Tests
             db.Teams.Add(new Team { Id = 1, Name = "FC Test" });
             db.Seasons.Add(new Season
             {
-                Id = 1, SeasonNumber = 1,
+                Id = 1, SeasonNumber = 1, IsActive = true,
                 StartDate = DateTime.UtcNow.AddMonths(-1),
                 EndDate = DateTime.UtcNow.AddMonths(5)
             });
@@ -140,7 +140,7 @@ namespace Ballers.Tests
                 new Team { Id = 2, Name = "Team B" });
             db.Seasons.Add(new Season
             {
-                Id = 1, SeasonNumber = 1,
+                Id = 1, SeasonNumber = 1, IsActive = true,
                 StartDate = DateTime.UtcNow.AddMonths(-1),
                 EndDate = DateTime.UtcNow.AddMonths(5)
             });
